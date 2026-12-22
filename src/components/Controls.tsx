@@ -1,4 +1,12 @@
 import React from 'react';
+import {
+    PlayIcon,
+    PauseIcon,
+    ResetIcon,
+    StepBackIcon,
+    StepForwardIcon,
+    GaugeIcon
+} from './Icons';
 import './Controls.css';
 
 interface Props {
@@ -12,59 +20,107 @@ interface Props {
     onSpeedChange: (val: number) => void;
 }
 
-export const Controls: React.FC<Props> = ({ 
-    isPlaying, onPlayPause, onReset, stepIndex, maxSteps, onSeek, speed, onSpeedChange 
+export const Controls: React.FC<Props> = ({
+    isPlaying,
+    onPlayPause,
+    onReset,
+    stepIndex,
+    maxSteps,
+    onSeek,
+    speed,
+    onSpeedChange
 }) => {
+    // Map speed (1..100) to a readable multiplier (0.25x .. 4.0x)
+    const speedMultiplier = (0.25 + (speed / 100) * 3.75).toFixed(1);
+
+    const handleStepBack = () => {
+        if (stepIndex > 0) {
+            onSeek(stepIndex - 1);
+        }
+    };
+
+    const handleStepForward = () => {
+        if (stepIndex < maxSteps) {
+            onSeek(stepIndex + 1);
+        }
+    };
+
     return (
         <div className="controls-container">
             {/* Playback Buttons */}
             <div className="control-group">
-                <button 
-                    className="icon-btn" 
+                <button
+                    type="button"
+                    className="icon-btn"
                     onClick={onReset}
-                    title="Reset"
+                    title="Reset to start"
+                    aria-label="Reset to start"
+                    disabled={stepIndex === 0 && !isPlaying}
                 >
-                    ⏹
+                    <ResetIcon size={15} />
                 </button>
-                <button 
-                    className="icon-btn" 
-                    onClick={onPlayPause}
-                    title={isPlaying ? "Pause" : "Play"}
-                    style={{ background: isPlaying ? '#444' : '#10b981', borderColor: isPlaying ? '#444' : '#10b981' }}
+                <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={handleStepBack}
+                    title="Previous step"
+                    aria-label="Previous step"
+                    disabled={stepIndex <= 0}
                 >
-                    {isPlaying ? '⏸' : '▶'}
+                    <StepBackIcon size={15} />
+                </button>
+                <button
+                    type="button"
+                    className={`icon-btn play-btn ${isPlaying ? 'is-playing' : ''}`}
+                    onClick={onPlayPause}
+                    title={isPlaying ? 'Pause' : 'Play'}
+                    aria-label={isPlaying ? 'Pause' : 'Play'}
+                    disabled={maxSteps === 0}
+                >
+                    {isPlaying ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
+                </button>
+                <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={handleStepForward}
+                    title="Next step"
+                    aria-label="Next step"
+                    disabled={stepIndex >= maxSteps}
+                >
+                    <StepForwardIcon size={15} />
                 </button>
             </div>
 
             {/* Step Counter & Scrubber */}
-            <div className="control-group" style={{ flex: 1 }}>
-                <input 
-                    type="range" 
-                    min="0" 
-                    max={maxSteps} 
-                    value={stepIndex} 
+            <div className="scrubber-group">
+                <input
+                    type="range"
+                    min="0"
+                    max={maxSteps}
+                    value={stepIndex}
                     onChange={(e) => onSeek(Number(e.target.value))}
-                    disabled={isPlaying}
                     className="scrubber"
+                    aria-label="Timeline step scrubber"
                     style={{ width: '100%' }}
                 />
-                <span style={{ minWidth: '80px', textAlign: 'right', fontFamily: 'monospace', fontSize: '0.9em', color: '#ccc' }}>
+                <span className="step-counter">
                     {stepIndex} / {maxSteps}
                 </span>
             </div>
 
             {/* Speed Control */}
-            <div className="slider-container" style={{ width: 'auto' }}>
-                <span>🐢</span>
-                <input 
-                    type="range" 
-                    min="1" 
-                    max="100" 
-                    value={speed} 
+            <div className="slider-container" title="Playback speed">
+                <GaugeIcon size={15} />
+                <input
+                    type="range"
+                    min="1"
+                    max="100"
+                    value={speed}
                     onChange={(e) => onSpeedChange(Number(e.target.value))}
-                    style={{ width: '80px' }}
+                    aria-label="Playback speed"
+                    style={{ width: '76px' }}
                 />
-                <span>🐇</span>
+                <span className="speed-readout">{speedMultiplier}x</span>
             </div>
         </div>
     );

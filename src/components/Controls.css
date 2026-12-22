@@ -3,93 +3,141 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    padding: 6px 14px; /* Reduced vertical padding */
+    gap: 14px;
+    padding: 8px 12px;
     min-height: 50px;
-    
-    background: rgba(30, 30, 35, 0.6);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    
-    border-radius: 12px;
+
+    background: var(--bg-secondary);
+    border-radius: 8px;
     border: 1px solid var(--border-color);
     width: 100%;
     box-sizing: border-box;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    flex-wrap: wrap;
 }
 
 .control-group {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 6px;
+}
+
+.scrubber-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 140px;
+}
+
+.step-counter {
+    min-width: 72px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 .icon-btn {
-    background: rgba(255,255,255,0.05);
+    background: var(--bg-elevated);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
-    width: 34px; /* Reduced from 40px */
-    height: 34px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
     border-radius: 8px;
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.1rem;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
-.icon-btn:hover {
-    background: rgba(255,255,255,0.1);
-    border-color: rgba(255,255,255,0.2);
-    transform: translateY(-1px);
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+.icon-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--border-strong);
 }
 
-.icon-btn:active {
-    transform: scale(0.96) translateY(0);
+.icon-btn:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.icon-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.icon-btn.play-btn {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+}
+
+.icon-btn.play-btn:hover:not(:disabled) {
+    background: #059669;
+    border-color: #059669;
+}
+
+.icon-btn.play-btn.is-playing {
+    background: var(--warning);
+    border-color: var(--warning);
+    color: #09090b;
+}
+
+.icon-btn.play-btn.is-playing:hover:not(:disabled) {
+    background: #d97706;
+    border-color: #d97706;
 }
 
 .slider-container {
     display: flex;
     align-items: center;
-    gap: 12px;
-    font-size: 0.9em;
+    gap: 8px;
+    font-size: 0.78rem;
     color: var(--text-secondary);
+}
+
+.speed-readout {
+    min-width: 36px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 /* Custom Range Slider Styling */
 input[type=range] {
-    -webkit-appearance: none; 
-    background: transparent; 
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
 }
 
 input[type=range]:focus {
-  outline: none;
+    outline: none;
 }
 
 input[type=range]::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    height: 16px;
-    width: 16px;
+    height: 13px;
+    width: 13px;
     border-radius: 50%;
-    background: var(--accent-primary);
-    border: 2px solid rgba(255,255,255,0.8);
+    background: var(--text-primary);
+    border: 2px solid var(--accent-primary);
     cursor: pointer;
-    margin-top: -6px; 
-    box-shadow: 0 0 10px var(--accent-glow);
-    transition: transform 0.1s;
+    margin-top: -4.5px;
+    transition: transform 0.12s ease;
 }
 
 input[type=range]::-webkit-slider-thumb:hover {
-    transform: scale(1.1);
+    transform: scale(1.15);
 }
 
 input[type=range]::-webkit-slider-runnable-track {
     width: 100%;
     height: 4px;
     cursor: pointer;
-    background: #333;
-    border-radius: 2px;
+    background: var(--border-strong);
+    border-radius: 999px;
 }

@@ -1,8 +1,8 @@
 import React, { useRef, useEffect } from 'react';
 import Editor from '@monaco-editor/react';
-import { motion } from 'framer-motion';
 import type { editor } from 'monaco-editor';
 import { LanguageSelector } from './LanguageSelector';
+import { PlayIcon } from './Icons';
 
 type Language = 'javascript' | 'python' | 'java' | 'cpp';
 
@@ -16,11 +16,11 @@ interface Props {
     onLanguageChange?: (language: Language | '') => void;
 }
 
-export const CodeEditor: React.FC<Props> = ({ 
-    code, 
-    onCodeChange, 
-    onRun, 
-    activeLine, 
+export const CodeEditor: React.FC<Props> = ({
+    code,
+    onCodeChange,
+    onRun,
+    activeLine,
     isPlaying,
     language = 'javascript',
     onLanguageChange,
@@ -28,22 +28,19 @@ export const CodeEditor: React.FC<Props> = ({
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const decorationsCollectionRef = useRef<editor.IEditorDecorationsCollection | null>(null);
 
-    const handleEditorDidMount = (editor: editor.IStandaloneCodeEditor) => {
-        editorRef.current = editor;
-        decorationsCollectionRef.current = editor.createDecorationsCollection();
+    const handleEditorDidMount = (editorInstance: editor.IStandaloneCodeEditor) => {
+        editorRef.current = editorInstance;
+        decorationsCollectionRef.current = editorInstance.createDecorationsCollection();
     };
 
-    // Update line highlighting when activeLine changes
     useEffect(() => {
         if (!editorRef.current || !decorationsCollectionRef.current) return;
 
-        const editor = editorRef.current;
+        const editorInstance = editorRef.current;
         const decorationsCollection = decorationsCollectionRef.current;
-        
-        // Clear previous decorations
+
         decorationsCollection.clear();
 
-        // Add new decoration if activeLine is set
         if (activeLine !== undefined && activeLine > 0) {
             decorationsCollection.set([
                 {
@@ -61,34 +58,78 @@ export const CodeEditor: React.FC<Props> = ({
                 }
             ]);
 
-            // Scroll to the active line
-            editor.revealLineInCenter(activeLine);
+            editorInstance.revealLineInCenter(activeLine);
         }
     }, [activeLine]);
 
+    const isSimulatedLang = Boolean(language && language !== 'javascript');
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', height: '100%', padding: '20px', boxSizing: 'border-box' }}>
+        <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '12px',
+            width: '100%',
+            height: '100%',
+            padding: '16px 20px',
+            boxSizing: 'border-box'
+        }}>
             <style>{`
                 .active-line-highlight {
-                    background-color: rgba(255, 193, 7, 0.15) !important;
-                    border-left: 3px solid #ffc107 !important;
+                    background-color: rgba(245, 158, 11, 0.16) !important;
+                    border-left: 3px solid #f59e0b !important;
                 }
                 .active-line-glyph {
-                    background-color: #ffc107 !important;
-                    width: 5px !important;
+                    background-color: #f59e0b !important;
+                    width: 4px !important;
                 }
             `}</style>
-            
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    <span style={{ fontWeight: 600, color: '#ccc' }}>Code Editor</span>
+
+            <div style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
+                paddingBottom: '10px',
+                borderBottom: '1px solid var(--border-color)'
+            }}>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                        Code Editor
+                    </span>
                     {isPlaying && (
-                        <span style={{ fontSize: '0.75rem', color: '#ffc107', fontWeight: 500 }}>
-                            ▶ Running
+                        <span style={{
+                            fontSize: '0.72rem',
+                            fontFamily: 'var(--font-mono)',
+                            color: '#fbbf24',
+                            background: 'var(--warning-soft)',
+                            border: '1px solid rgba(245, 158, 11, 0.3)',
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            fontWeight: 500
+                        }}>
+                            Running
                         </span>
                     )}
-                    </div>
+                    {isSimulatedLang && (
+                        <span
+                            title="Non-JavaScript presets are visualized using their equivalent JavaScript trace"
+                            style={{
+                                fontSize: '0.72rem',
+                                fontFamily: 'var(--font-mono)',
+                                color: 'var(--text-secondary)',
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                border: '1px solid var(--border-color)',
+                                padding: '2px 8px',
+                                borderRadius: '999px'
+                            }}
+                        >
+                            JS-backed trace
+                        </span>
+                    )}
+                </div>
+
                 <div>
                     {onLanguageChange && (
                         <LanguageSelector
@@ -99,8 +140,15 @@ export const CodeEditor: React.FC<Props> = ({
                     )}
                 </div>
             </div>
-            
-            <div style={{ flex: 1, border: '1px solid #444', overflow: 'hidden' }}>
+
+            <div style={{
+                flex: 1,
+                minHeight: 0,
+                border: '1px solid var(--border-color)',
+                borderRadius: '10px',
+                overflow: 'hidden',
+                background: '#1e1e1e'
+            }}>
                 <Editor
                     height="100%"
                     defaultLanguage="javascript"
@@ -112,14 +160,18 @@ export const CodeEditor: React.FC<Props> = ({
                     options={{
                         minimap: { enabled: false },
                         scrollBeyondLastLine: false,
-                        fontSize: 14,
+                        fontSize: 13.5,
+                        fontFamily: "'JetBrains Mono', monospace",
                         automaticLayout: true,
                         lineNumbers: 'on',
                         roundedSelection: false,
                         scrollBeyondLastColumn: 5,
+                        padding: { top: 12, bottom: 12 },
                         scrollbar: {
-                            vertical: 'hidden',
-                            horizontal: 'hidden',
+                            vertical: 'auto',
+                            horizontal: 'auto',
+                            verticalScrollbarSize: 6,
+                            horizontalScrollbarSize: 6,
                             handleMouseWheel: true
                         },
                         overviewRulerLanes: 0,
@@ -130,26 +182,34 @@ export const CodeEditor: React.FC<Props> = ({
                 />
             </div>
 
-            <motion.button 
-                whileHover={{ scale: isPlaying ? 1 : 1.05 }}
-                whileTap={{ scale: isPlaying ? 1 : 0.95 }}
-                onClick={onRun}
-                disabled={isPlaying}
-                style={{
-                    alignSelf: 'flex-end',
-                    padding: '8px 16px',
-                    backgroundColor: isPlaying ? '#666' : '#10b981',
-                    color: 'white',
-                    border: 'none',
-                    borderRadius: '4px',
-                    cursor: isPlaying ? 'not-allowed' : 'pointer',
-                    fontWeight: 600,
-                    boxShadow: '0 2px 5px rgba(0,0,0,0.2)',
-                    opacity: isPlaying ? 0.6 : 1
-                }}
-            >
-                {isPlaying ? 'Playing...' : 'Run Code'}
-            </motion.button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                    {language === 'javascript'
+                        ? 'Editable JavaScript — modify and click Run Code'
+                        : 'Select an algorithm preset to visualize'}
+                </span>
+                <button
+                    type="button"
+                    onClick={onRun}
+                    disabled={isPlaying}
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '7px',
+                        padding: '8px 16px',
+                        backgroundColor: isPlaying ? '#1e222b' : 'var(--accent-primary)',
+                        color: isPlaying ? 'var(--text-muted)' : '#fff',
+                        border: 'none',
+                        borderRadius: '6px',
+                        cursor: isPlaying ? 'not-allowed' : 'pointer',
+                        fontWeight: 600,
+                        fontSize: '0.84rem'
+                    }}
+                >
+                    <PlayIcon size={14} />
+                    <span>{isPlaying ? 'Running...' : 'Run Code'}</span>
+                </button>
+            </div>
         </div>
     );
 };

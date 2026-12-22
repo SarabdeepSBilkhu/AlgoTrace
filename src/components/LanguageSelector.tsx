@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CodeIcon, ChevronDownIcon } from './Icons';
 
 type Language = 'javascript' | 'python' | 'java' | 'cpp';
 
@@ -20,15 +21,21 @@ export const LanguageSelector: React.FC<Props> = ({ language, onLanguageChange, 
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
-    // Close on click outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
                 setIsOpen(false);
             }
         };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsOpen(false);
+        };
         document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleKeyDown);
+        };
     }, []);
 
     const handleSelect = (lang: Language) => {
@@ -37,77 +44,67 @@ export const LanguageSelector: React.FC<Props> = ({ language, onLanguageChange, 
     };
 
     return (
-        <div ref={containerRef} style={{ position: 'relative', zIndex: 40 }}>
-            <motion.button
-                whileHover={{ scale: disabled ? 1 : 1.02, backgroundColor: disabled ? '#333' : '#444' }}
-                whileTap={{ scale: disabled ? 1 : 0.98 }}
+        <div ref={containerRef} style={{ position: 'relative', zIndex: 20 }}>
+            <button
+                type="button"
+                className={`selector-btn ${language ? '' : 'is-placeholder'}`}
                 onClick={() => !disabled && setIsOpen(!isOpen)}
+                disabled={disabled}
+                aria-expanded={isOpen}
+                aria-haspopup="listbox"
                 style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    background: '#333',
-                    color: language ? '#fff' : '#888',
-                    border: '1px solid #555',
-                    cursor: disabled ? 'not-allowed' : 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '0.9rem',
-                    fontWeight: 500,
-                    minWidth: '150px',
-                    opacity: disabled ? 0.6 : 1
+                    height: '32px',
+                    minWidth: '142px',
+                    fontSize: '0.82rem',
+                    opacity: disabled ? 0.55 : 1,
+                    cursor: disabled ? 'not-allowed' : 'pointer'
                 }}
             >
-                <span>🌐</span>
+                <CodeIcon size={14} />
                 <span style={{ flex: 1, textAlign: 'left' }}>
-                    {language ? languageLabels[language] : 'Select language'}
+                    {language ? languageLabels[language] : 'Language'}
                 </span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>▾</span>
-            </motion.button>
+                <ChevronDownIcon size={13} />
+            </button>
 
             <AnimatePresence>
                 {isOpen && !disabled && (
                     <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: 6, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.15 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                        transition={{ duration: 0.14 }}
+                        role="listbox"
+                        aria-label="Language"
                         style={{
                             position: 'absolute',
-                            top: '120%',
-                            left: 0,
-                            background: '#1a1a1a',
-                            border: '1px solid #444',
-                            borderRadius: '8px',
-                            boxShadow: '0 10px 30px rgba(0,0,0,0.5)',
-                            padding: '12px',
+                            top: 'calc(100% + 6px)',
+                            right: 0,
+                            background: 'rgba(20, 20, 25, 0.98)',
+                            backdropFilter: 'blur(16px)',
+                            WebkitBackdropFilter: 'blur(16px)',
+                            border: '1px solid var(--border-strong)',
+                            borderRadius: '10px',
+                            boxShadow: '0 16px 36px rgba(0, 0, 0, 0.5)',
+                            padding: '6px',
                             minWidth: '150px',
                             display: 'flex',
                             flexDirection: 'column',
-                            gap: '6px'
+                            gap: '2px'
                         }}
                     >
                         {(Object.keys(languageLabels) as Language[]).map((lang) => (
-                            <motion.div
+                            <button
                                 key={lang}
+                                type="button"
+                                role="option"
+                                aria-selected={language === lang}
+                                className={`dropdown-option ${language === lang ? 'is-selected' : ''}`}
                                 onClick={() => handleSelect(lang)}
-                                whileHover={{ x: 4, color: '#3b82f6' }}
-                                style={{
-                                    cursor: 'pointer',
-                                    fontSize: '0.9rem',
-                                    color: language === lang ? '#3b82f6' : '#ccc',
-                                    padding: '6px 8px',
-                                    transition: 'color 0.2s',
-                                    fontWeight: language === lang ? 600 : 400,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    borderRadius: '4px'
-                                }}
                             >
-                                {language === lang && <span style={{ fontSize: '0.7rem' }}>●</span>}
-                                {languageLabels[lang]}
-                            </motion.div>
+                                {language === lang && <span className="dropdown-dot" />}
+                                <span>{languageLabels[lang]}</span>
+                            </button>
                         ))}
                     </motion.div>
                 )}

@@ -11,31 +11,20 @@ export class JavascriptEngine implements LanguageEngine {
         // Create a Proxy around the array to trap operations
         const proxiedArray = new Proxy([...input], {
             get(target, prop, receiver) {
-                const index = Number(prop);
-                // If accessing an index (not length or method)
-                if (!isNaN(index)) {
-                     // We don't have a perfect way to know IF it's a comparison or just a read for swap.
-                     // But usually reads are for comparison.
-                     // A pure swap is read A, read B, write B, write A.
-                     // We can try to infer, or just record 'access'.
-                     // For now, let's record it as a 'compare' if it's being read? 
-                     // No, that's too aggressive.
-                     
-                     // BETTER APPROACH for v1:
-                     // Just let the user write code. The visualizer needs explicit steps?
-                     // If we want AUTOMATIC visualization, we must infer.
-                     // Reading arr[i] and arr[j] often precedes a compare.
-                     
-                     // Let's rely on a helper provided to the user context OR simple inference.
-                     // Simple inference: 
-                     // get(i) -> merely highlight?
+                if (typeof prop === 'string') {
+                    const index = Number(prop);
+                    if (!isNaN(index)) {
+                        // Index access
+                    }
                 }
                 return Reflect.get(target, prop, receiver);
             },
             set(target, prop, value, receiver) {
-                const index = Number(prop);
-                if (!isNaN(index)) {
-                    recorder.set(index, value);
+                if (typeof prop === 'string') {
+                    const index = Number(prop);
+                    if (!isNaN(index)) {
+                        recorder.set(index, value);
+                    }
                 }
                 return Reflect.set(target, prop, value, receiver);
             }
@@ -86,27 +75,18 @@ export class JavascriptEngine implements LanguageEngine {
             addEdge: (source: string, target: string, id?: string) => recorder.addEdge(source, target, id || `${source}-${target}`),
             removeEdge: (id: string) => recorder.removeEdge(id),
             highlightNode: (id: string) => recorder.highlightNode(id),
+            markSorted: (index: number) => recorder.markSorted(index),
+            setVar: (name: string, value: any) => recorder.setVar(name, value),
 
             log: console.log
         };
 
         // Wrap execution
-        try {
-            // Function(params, body)
-            // We pass keys of context as params
-            const keys = Object.keys(context);
-            const values = Object.values(context);
-            
-            // Use AsyncFunction to allow 'await' in the body
-            const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-            const func = new AsyncFunction(...keys, code);
-            
-            // Await the execution to ensure we capture all steps
-            await func(...values);
-        } catch (err) {
-            console.error("User code execution failed", err);
-            // Optionally record an error step
-        }
+        const keys = Object.keys(context);
+        const values = Object.values(context);
+        const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+        const func = new AsyncFunction(...keys, code);
+        await func(...values);
 
         return recorder.getTrace();
     }

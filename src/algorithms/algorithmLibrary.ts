@@ -1,11 +1,9 @@
-type LanguageCode = {
-  javascript: string;
-  python: string;
-  java: string;
-  cpp: string;
-};
+import { STRING_AND_DP_ALGORITHMS, type AlgoPreset, type AlgoCategory, type LanguageCode } from './stringAndDpAlgorithms';
+import { GRAPH_AND_ADVANCED_ALGORITHMS } from './graphAndAdvancedAlgorithms';
 
-export const ALGO_PRESETS: Record<string, { code: LanguageCode; mode: 'array' | 'graph' }> = {
+export type { AlgoPreset, AlgoCategory, LanguageCode };
+
+export const ALGO_PRESETS: Record<string, AlgoPreset> = {
 
 'Bubble Sort': {
   mode: 'array',
@@ -437,6 +435,8 @@ mergeSort(0, input.size() - 1);`
 
 'Counting Sort': {
   mode: 'array',
+  defaultInput: [4, 2, 2, 8, 3, 3, 1, 5, 4, 2, 7, 1],
+  inputLabel: 'Integers',
   code: {
     javascript: `// Count frequency of each value and rebuild array
 let maxVal = input[0];
@@ -444,18 +444,21 @@ for (let i = 1; i < input.length; i++) {
   compare(0, i); // Track progress
   if (input[i] > maxVal) maxVal = input[i];
 }
+setVar('max value', maxVal);
 
 const count = Array(maxVal + 1).fill(0);
 
 for (let i = 0; i < input.length; i++) {
   compare(i, i); // Track counting
   count[input[i]]++;
+  setVar('counting', input[i] + ' (freq=' + count[input[i]] + ')');
 }
 
 let idx = 0;
 for (let v = 0; v < count.length; v++) {
   while (count[v]-- > 0) {
     compare(idx, idx); // Track rebuilding
+    setVar('placing', v + ' at index ' + idx);
     input[idx++] = v;
   }
 }`,
@@ -502,6 +505,8 @@ for (int v = 0; v < count.size(); v++) {
 
 'Radix Sort': {
   mode: 'array',
+  defaultInput: [170, 45, 75, 90, 802, 24, 2, 66],
+  inputLabel: 'Numbers',
   code: {
     javascript: `// LSD Radix sort using counting sort per digit
 let maxVal = input[0];
@@ -511,12 +516,18 @@ for (let i = 1; i < input.length; i++) {
 }
 
 for (let exp = 1; Math.floor(maxVal / exp) > 0; exp *= 10) {
+  setVar('digit place', exp + 's');
   const output = Array(input.length).fill(0);
   const count = Array(10).fill(0);
+  const buckets = Array.from({ length: 10 }, () => []);
 
   for (let i = 0; i < input.length; i++) {
     compare(i, i); // Track counting
-    count[Math.floor(input[i] / exp) % 10]++;
+    const d = Math.floor(input[i] / exp) % 10;
+    count[d]++;
+    buckets[d].push(input[i]);
+    setVar('item → bucket', input[i] + ' → B' + d);
+    setVar('B' + d, '[' + buckets[d].join(', ') + ']');
   }
   
   for (let i = 1; i < 10; i++) count[i] += count[i - 1];
@@ -591,6 +602,8 @@ for (int exp = 1; maxVal / exp > 0; exp *= 10) {
 
 'Bucket Sort': {
   mode: 'array',
+  defaultInput: [29, 25, 3, 49, 9, 37, 21, 43, 12, 18],
+  inputLabel: 'Numbers',
   code: {
     javascript: `// Distribute into buckets, sort each, then merge
 const n = input.length;
@@ -602,6 +615,7 @@ for (let i = 1; i < input.length; i++) {
   if (input[i] < minVal) minVal = input[i];
   if (input[i] > maxVal) maxVal = input[i];
 }
+setVar('range', '[' + minVal + ', ' + maxVal + ']');
 
 const range = maxVal - minVal || 1;
 const buckets = Array.from({ length: n }, () => []);
@@ -611,14 +625,20 @@ for (let i = 0; i < input.length; i++) {
   const normalized = (input[i] - minVal) / range;
   const idx = Math.min(Math.floor(n * normalized), n - 1);
   buckets[idx].push(input[i]);
+  setVar('placed', input[i] + ' → B' + idx);
+  setVar('B' + idx, '[' + buckets[idx].join(', ') + ']');
 }
 
 for (let i = 0; i < buckets.length; i++) {
   buckets[i].sort((a, b) => a - b);
+  if (buckets[i].length > 0) {
+    setVar('B' + i, '[' + buckets[i].join(', ') + ']');
+  }
 }
 
 let k = 0;
 for (let i = 0; i < buckets.length; i++) {
+  if (buckets[i].length > 0) setVar('merging', 'B' + i);
   for (let j = 0; j < buckets[i].length; j++) {
     compare(k, k); // Track merging
     input[k++] = buckets[i][j];
@@ -2236,5 +2256,7 @@ for (int i = n - 1; i > 0; i--) {
   heapify(0, i);
 }`
   }
-}
+},
+...STRING_AND_DP_ALGORITHMS,
+...GRAPH_AND_ADVANCED_ALGORITHMS
 };

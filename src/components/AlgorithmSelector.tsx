@@ -1,168 +1,196 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-
-interface Preset {
-    code: string | {
-        javascript: string;
-        python: string;
-        java: string;
-        cpp: string;
-    };
-    mode: 'array' | 'graph';
-}
+import { LayersIcon, ChevronDownIcon, CloseIcon } from './Icons';
+import type { AlgoCategory, AlgoPreset } from '../algorithms/algorithmLibrary';
 
 interface Props {
-    presets: Record<string, Preset>;
-    onSelect: (name: string, preset: Preset, mode: 'array' | 'graph') => void;
+    presets: Record<string, AlgoPreset>;
+    selectedAlgo: string;
+    onSelect: (name: string, preset: AlgoPreset, mode: 'array' | 'graph') => void;
 }
 
-export const AlgorithmSelector: React.FC<Props> = ({ presets, onSelect }) => {
+const CATEGORY_ORDER: AlgoCategory[] = [
+    'Sorting',
+    'Divide & Conquer',
+    'String & Geometry',
+    'Dynamic Programming',
+    'Trees & Graphs',
+    'Greedy & Shortest Path',
+    'Advanced & Transform',
+    'Backtracking & Approx'
+];
+
+export const AlgorithmSelector: React.FC<Props> = ({ presets, selectedAlgo, onSelect }) => {
     const [isOpen, setIsOpen] = useState(false);
-    const [selectedAlgo, setSelectedAlgo] = useState<string>('');
-    const containerRef = useRef<HTMLDivElement>(null);
+    const [query, setQuery] = useState('');
+    const [activeCategory, setActiveCategory] = useState<AlgoCategory | 'All'>('All');
+    const searchInputRef = useRef<HTMLInputElement>(null);
 
-    // Close on click outside
     useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-                setIsOpen(false);
-            }
+        if (!isOpen) return;
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setIsOpen(false);
         };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, []);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [isOpen]);
 
-    const arrayAlgos = Object.entries(presets).filter(([, p]) => p.mode === 'array');
-    const graphAlgos = Object.entries(presets).filter(([, p]) => p.mode === 'graph');
+    useEffect(() => {
+        if (isOpen) {
+            setQuery('');
+            setActiveCategory('All');
+            setTimeout(() => searchInputRef.current?.focus(), 30);
+        }
+    }, [isOpen]);
 
-    const handleSelect = (name: string, preset: Preset) => {
-        setSelectedAlgo(name);
+    const grouped = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        const map = new Map<AlgoCategory, Array<[string, AlgoPreset]>>();
+        CATEGORY_ORDER.forEach(cat => map.set(cat, []));
+
+        Object.entries(presets).forEach(([name, preset]) => {
+            const cat: AlgoCategory = preset.category ?? (preset.mode === 'array' ? 'Sorting' : 'Trees & Graphs');
+            if (activeCategory !== 'All' && cat !== activeCategory) return;
+            if (q && !name.toLowerCase().includes(q) && !cat.toLowerCase().includes(q)) return;
+            if (!map.has(cat)) map.set(cat, []);
+            map.get(cat)!.push([name, preset]);
+        });
+
+        return Array.from(map.entries()).filter(([, items]) => items.length > 0);
+    }, [presets, query, activeCategory]);
+
+    const totalCount = Object.keys(presets).length;
+
+    const handleSelect = (name: string, preset: AlgoPreset) => {
         onSelect(name, preset, preset.mode);
         setIsOpen(false);
     };
 
-    return (
-        <div ref={containerRef} style={{ position: 'relative', zIndex: 50 }}>
-            <motion.button
-                whileHover={{ scale: 1.02, backgroundColor: '#444' }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => setIsOpen(!isOpen)}
-                style={{
-                    padding: '6px 12px',
-                    borderRadius: '6px',
-                    background: '#333',
-                    color: selectedAlgo ? '#fff' : '#888',
-                    border: '1px solid #555',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '0.9rem',
-                    fontWeight: 500,
-                    minWidth: '200px'
-                }}
-            >
-                <span>📚</span>
-                <span style={{ flex: 1, textAlign: 'left' }}>
-                    {selectedAlgo || 'Select an algorithm'}
-                </span>
-                <span style={{ fontSize: '0.8rem', opacity: 0.7 }}>▾</span>
-            </motion.button>
-
-            <AnimatePresence>
-                {isOpen && (
+    const modal = (
+        <AnimatePresence>
+            {isOpen && (
+                <motion.div
+                    className="algo-modal-backdrop"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    onMouseDown={(e) => {
+                        if (e.target === e.currentTarget) setIsOpen(false);
+                    }}
+                >
                     <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.15 }}
-                        style={{
-                            position: 'absolute',
-                            top: '120%',
-                            left: 0,
-                            background: 'rgba(24, 24, 27, 0.95)', /* Opaque enough for text */
-                            backdropFilter: 'blur(16px)',
-                            WebkitBackdropFilter: 'blur(16px)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: '12px',
-                            boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-                            padding: '16px',
-                            minWidth: '500px',
-                            display: 'grid',
-                            gridTemplateColumns: '1fr 1fr',
-                            gap: '20px',
-                            zIndex: 100
-                        }}
+                        className="algo-modal-window"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Algorithm Library"
+                        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96, y: 10 }}
+                        transition={{ duration: 0.16 }}
                     >
-                        {/* Array Algorithms Column */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            <div style={{ 
-                                fontSize: '0.8rem', 
-                                textTransform: 'uppercase', 
-                                letterSpacing: '1px', 
-                                color: '#666', 
-                                marginBottom: '4px',
-                                borderBottom: '1px solid #333',
-                                paddingBottom: '4px'
-                            }}>
-                                Sorting (Array)
+                        <div className="algo-modal-header">
+                            <div className="algo-modal-title-group">
+                                <LayersIcon size={17} />
+                                <h2>Algorithm Library</h2>
+                                <span className="viz-badge">{totalCount} algorithms</span>
                             </div>
-                            {arrayAlgos.map(([name, preset]) => (
-                                <Item 
-                                    key={name} 
-                                    name={name}
-                                    isSelected={selectedAlgo === name}
-                                    onClick={() => handleSelect(name, preset)} 
-                                />
-                            ))}
+                            <button
+                                type="button"
+                                className="algo-modal-close"
+                                onClick={() => setIsOpen(false)}
+                                aria-label="Close algorithm library"
+                            >
+                                <CloseIcon size={16} />
+                            </button>
                         </div>
 
-                        {/* Graph Algorithms Column */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            <div style={{ 
-                                fontSize: '0.8rem', 
-                                textTransform: 'uppercase', 
-                                letterSpacing: '1px', 
-                                color: '#666', 
-                                marginBottom: '4px',
-                                borderBottom: '1px solid #333',
-                                paddingBottom: '4px'
-                            }}>
-                                Trees & Graphs
+                        <div className="algo-modal-controls">
+                            <input
+                                ref={searchInputRef}
+                                type="text"
+                                className="algo-search-input"
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="Search algorithms (e.g. KMP, Dijkstra, Knapsack, Convex Hull)..."
+                                aria-label="Search algorithms"
+                            />
+                            <div className="algo-filter-pills" role="tablist" aria-label="Algorithm categories">
+                                <button
+                                    type="button"
+                                    className={`algo-filter-pill ${activeCategory === 'All' ? 'is-active' : ''}`}
+                                    onClick={() => setActiveCategory('All')}
+                                >
+                                    All
+                                </button>
+                                {CATEGORY_ORDER.map((cat) => (
+                                    <button
+                                        key={cat}
+                                        type="button"
+                                        className={`algo-filter-pill ${activeCategory === cat ? 'is-active' : ''}`}
+                                        onClick={() => setActiveCategory(cat)}
+                                    >
+                                        {cat}
+                                    </button>
+                                ))}
                             </div>
-                            {graphAlgos.map(([name, preset]) => (
-                                <Item 
-                                    key={name} 
-                                    name={name}
-                                    isSelected={selectedAlgo === name}
-                                    onClick={() => handleSelect(name, preset)} 
-                                />
-                            ))}
+                        </div>
+
+                        <div className="algo-modal-body">
+                            {grouped.length === 0 ? (
+                                <div className="algo-empty-search">
+                                    No matching algorithms found for "{query}".
+                                </div>
+                            ) : (
+                                <div className="algo-categories-grid">
+                                    {grouped.map(([category, items]) => (
+                                        <div key={category} className="algo-dropdown-col">
+                                            <div className="algo-dropdown-heading">{category}</div>
+                                            {items.map(([name, preset]) => (
+                                                <button
+                                                    key={name}
+                                                    type="button"
+                                                    className={`dropdown-option ${selectedAlgo === name ? 'is-selected' : ''}`}
+                                                    onClick={() => handleSelect(name, preset)}
+                                                >
+                                                    <span className="dropdown-option-name">
+                                                        {selectedAlgo === name && <span className="dropdown-dot" />}
+                                                        <span>{name}</span>
+                                                    </span>
+                                                    <span className="algo-mode-tag">
+                                                        {preset.mode === 'array' ? 'Array' : 'Graph'}
+                                                    </span>
+                                                </button>
+                                            ))}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </motion.div>
-                )}
-            </AnimatePresence>
-        </div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+
+    return (
+        <>
+            <button
+                type="button"
+                className={`selector-btn ${selectedAlgo ? '' : 'is-placeholder'}`}
+                onClick={() => setIsOpen(true)}
+                aria-expanded={isOpen}
+                aria-haspopup="dialog"
+                style={{ minWidth: '220px' }}
+            >
+                <LayersIcon size={15} />
+                <span style={{ flex: 1, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {selectedAlgo || 'Select an algorithm'}
+                </span>
+                <ChevronDownIcon size={14} />
+            </button>
+            {createPortal(modal, document.body)}
+        </>
     );
 };
-
-const Item = ({ name, isSelected, onClick }: { name: string, isSelected: boolean, onClick: () => void }) => (
-    <motion.div
-        onClick={onClick}
-        whileHover={{ x: 4, color: '#3b82f6' }}
-        style={{
-            cursor: 'pointer',
-            fontSize: '0.9rem',
-            color: isSelected ? '#3b82f6' : '#ccc',
-            padding: '4px 0',
-            transition: 'color 0.2s',
-            fontWeight: isSelected ? 600 : 400,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-        }}
-    >
-        {isSelected && <span style={{ fontSize: '0.7rem' }}>●</span>}
-        {name}
-    </motion.div>
-);
